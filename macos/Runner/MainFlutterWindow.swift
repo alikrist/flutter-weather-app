@@ -1,6 +1,10 @@
 import Cocoa
 import FlutterMacOS
 
+// EXAM TIP:
+// If the Dart channel name or method name does not match exactly,
+// Flutter throws MissingPluginException on the Dart side.
+
 /// macOS native side of Flutter Channels.
 /// WHY is this needed?
 /// Because Dart (Flutter) cannot directly access platform APIs.

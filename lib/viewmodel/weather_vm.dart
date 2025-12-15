@@ -3,12 +3,32 @@ import '../model/weather.dart';
 import '../services/weather_api.dart';
 import '../platform/platform_info.dart';
 
+/// STATE in Flutter:
+/// - "State" = data that can change over time and affects what the UI shows.
+/// - In this app, state is WeatherState? wrapped in AsyncValue:
+///    - loading -> show spinner
+///    - data    -> show weather cards
+///    - error   -> show error text
 /// PROVIDER = Riverpod building block (slides).
+/// - Separates UI from business logic
+/// - Centralizes state management
+/// - AsyncValue provides a clean pattern for async operations
+///
+/// PROVIDER = Riverpod building block (Dependency Injection).
+/// WHY Provider here?
+/// - ViewModel should not create services directly inside methods (tighter coupling).
+/// - Provider makes WeatherApi easy to swap/mocking/testing.
+///
+///
 /// WHY? Dependency Injection: lets the ViewModel access WeatherApi cleanly.
+/// /// WHY combine weather + osInfo?
+/// - Weather demonstrates networking
+///- OS info demonstrates MethodChannel (Flutter channels requirement)
 final weatherApiProvider = Provider<WeatherApi>((ref) => WeatherApi());
 
 /// Combined UI state:
-/// We show both weather + OS info (from channel) in the UI.
+/// We show both weather (networking) + OS info (from MethodChannel) in the UI.
+/// (Flutter channels requirement)
 class WeatherState {
   final Weather weather;
   final String osInfo;
@@ -23,6 +43,9 @@ class WeatherState {
 /// WHY AsyncNotifierProvider?
 /// - Our logic includes network + channel calls (async)
 /// - Riverpod gives AsyncValue automatically: loading/data/error
+///
+/// - We do async tasks: HTTP + MethodChannel calls
+/// - AsyncValue handles loading/data/error states automatically
 class WeatherVm extends AsyncNotifier<WeatherState?> {
   @override
   Future<WeatherState?> build() async {
@@ -30,6 +53,9 @@ class WeatherVm extends AsyncNotifier<WeatherState?> {
     return null;
   }
 
+  /// Called when user presses "Search".
+  /// WHY keep logic here, not in the UI?
+  /// - MVVM: View (widgets) should stay simple; ViewModel handles logic.
   /// Triggered when user presses Search.
   Future<void> searchCity(String city) async {
     final trimmed = city.trim();
@@ -42,10 +68,10 @@ class WeatherVm extends AsyncNotifier<WeatherState?> {
     state = await AsyncValue.guard(() async {
       final api = ref.read(weatherApiProvider);
 
-      // Network call
+      // Network call: Fetch weather from Open-Meteo
       final weather = await api.fetchWeatherForCity(trimmed);
 
-      // Channel call (native)
+      // Channel call (from native platform via MethodChannel)
       final osInfo = await PlatformInfo.getOsInfo();
 
       return WeatherState(weather: weather, osInfo: osInfo);
